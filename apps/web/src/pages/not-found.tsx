@@ -1,0 +1,21 @@
+import { Button } from "@gym-platform/ui";
+import { Link } from "react-router-dom";
+
+export function NotFoundPage() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-4 text-center">
+      <p className="text-6xl font-bold text-slate-700">404</p>
+      <h1 className="mt-2 text-xl font-semibold text-slate-100">
+        Página no encontrada
+      </h1>
+      <p className="mt-2 max-w-md text-slate-400">
+        La ruta no existe o fue movida.
+      </p>
+      <Link to="/" className="mt-8">
+        <Button className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500">
+          Volver al inicio
+        </Button>
+      </Link>
+    </div>
+  );
+}

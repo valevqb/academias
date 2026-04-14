@@ -1,0 +1,44 @@
+---
+description: Reglas críticas de seguridad para aislamiento multi-tenant entre merchants y stores
+globs:
+alwaysApply: false
+---
+ 
+# Seguridad Multi-Tenant — REGLAS CRÍTICAS
+ 
+## Principio fundamental
+Ningún merchant puede ver, modificar, o acceder a datos de otro merchant.
+Esto se garantiza en DOS capas:
+1. Guards de NestJS (aplicación)
+2. Prisma tenant extension (base de datos)
+ 
+## Jerarquía de roles y permisos
+| Rol | Alcance | Puede crear |
+|-----|---------|-------------|
+| SUPER_ADMIN | Todo el sistema | Merchants, cualquier usuario |
+| MERCHANT_ADMIN | Su merchant | Stores, CO_ADMIN, INSTRUCTOR, CLIENT |
+| CO_ADMIN | Stores asignadas | INSTRUCTOR, CLIENT (en sus stores) |
+| INSTRUCTOR | Sus clases | Nada |
+| CLIENT | Su perfil y bookings | Bookings propios |
+ 
+## Reglas de acceso por entidad
+- Merchant: solo SUPER_ADMIN puede crear/editar
+- Store: MERCHANT_ADMIN de ese merchant, o CO_ADMIN asignado
+- User: no puede escalar su propio rol. MERCHANT_ADMIN no crea SUPER_ADMIN
+- Class: cualquier admin del merchant. INSTRUCTOR solo ve las suyas
+- Booking: CLIENT crea las suyas. Admins e instructores ven las de su scope
+- ClassSchedule: validar que no haya overlap de horario para el mismo instructor
+ 
+## Reglas para endpoints públicos
+- Solo usar @Public() en endpoints que NO exponen data sensible
+- Landing: retornar SOLO data necesaria (nombre, horarios, descripción)
+- NUNCA retornar: IDs de usuario, emails de admin, passwordHash
+- NUNCA permitir enumerar merchants o stores sin filtro
+ 
+## Checklist de seguridad para cada endpoint nuevo
+☐ ¿Tiene @Roles() definido?
+☐ ¿Usa forTenant() para queries?
+☐ ¿Valida que el recurso pertenece al merchant del usuario?
+☐ ¿Filtra por storeIds si el usuario es CO_ADMIN?
+☐ ¿Excluye passwordHash del response?
+☐ ¿Valida permisos antes de mutaciones?

@@ -1,0 +1,49 @@
+---
+description: Convenciones globales del proyecto Gym Platform
+globs:
+alwaysApply: true
+---
+ 
+# Gym Platform — Convenciones Globales
+ 
+## Contexto del proyecto
+Plataforma SaaS multi-tenant para administrar gimnasios, estudios de baile,
+pole dance, kickboxing y cualquier negocio basado en clases.
+Monorepo con Turborepo + pnpm workspaces.
+ 
+## Principios fundamentales
+- SIEMPRE escribir código en TypeScript con strict mode
+- SIEMPRE usar tipos explícitos, NUNCA usar `any`
+- Importar tipos compartidos desde @gym-platform/types
+- Importar componentes UI desde @gym-platform/ui
+- Usar path aliases (@gym-platform/*) en lugar de rutas relativas largas
+- Nombres de variables y funciones en inglés
+- Comentarios en español cuando son explicativos de lógica de negocio
+- Commits en inglés siguiendo Conventional Commits (feat:, fix:, chore:)
+ 
+## Naming conventions
+- Archivos: kebab-case (user-profile.tsx, auth.guard.ts)
+- Componentes React: PascalCase (UserProfile, StoreList)
+- Funciones y variables: camelCase (getUserById, isActive)
+- Constantes: UPPER_SNAKE_CASE (MAX_RETRY_COUNT, DEFAULT_PAGE_SIZE)
+- Interfaces: PascalCase con prefijo I (IUser, IMerchant, IStore)
+- DTOs: PascalCase con sufijo Dto (CreateUserDto, UpdateStoreDto)
+- Enums: PascalCase (UserRole, BookingStatus)
+ 
+## Multi-tenant CRITICO
+- TODA query a la base de datos DEBE filtrar por merchantId
+- NUNCA hacer queries sin tenant context (excepto tabla Merchant)
+- NUNCA exponer IDs internos en endpoints públicos
+- SIEMPRE validar que el recurso pertenece al merchant del usuario
+ 
+## Estructura de responses de API
+- Paginadas: { data: T[], meta: { total, page, limit, totalPages } }
+- Single: { data: T }
+- Errores: { statusCode, message, error }
+ 
+## NO hacer
+- No usar console.log en producción (usar Logger de NestJS)
+- No hardcodear strings mágicos (usar enums o constantes)
+- No commitear .env ni secrets
+- No usar default exports (siempre named exports)
+- No mezclar lógica de negocio en controllers

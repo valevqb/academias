@@ -1,0 +1,37 @@
+---
+description: Estructura y reglas del monorepo Turborepo
+globs:
+alwaysApply: true
+---
+ 
+# Estructura del Monorepo
+ 
+## Mapa de paquetes
+- apps/web → Admin dashboard (React + Vite + TailwindCSS)
+- apps/landing → Landing público por store (React + Vite + TailwindCSS)
+- apps/api → Backend API (NestJS)
+- packages/ui → Componentes React compartidos (@gym-platform/ui)
+- packages/types → Interfaces, DTOs, enums (@gym-platform/types)
+- packages/db → Prisma schema y client (@gym-platform/db)
+- packages/config → ESLint, TSConfig, Tailwind base (@gym-platform/config)
+ 
+## Dependencias entre paquetes
+- apps/web depende de: @gym-platform/ui, @gym-platform/types, @gym-platform/config
+- apps/landing depende de: @gym-platform/ui, @gym-platform/types, @gym-platform/config
+- apps/api depende de: @gym-platform/db, @gym-platform/types, @gym-platform/config
+- packages/ui depende de: @gym-platform/config
+- packages/db depende de: @gym-platform/types
+ 
+## Reglas de imports
+- NUNCA importar desde apps/* en packages/* (dependencia circular)
+- NUNCA importar desde apps/api en apps/web o viceversa
+- Los paquetes en packages/ son las únicas dependencias compartidas
+- Usar el nombre del package (@gym-platform/types) no rutas relativas
+ 
+## Scripts del monorepo
+- pnpm dev → turbo dev (arranca todo en paralelo)
+- pnpm build → turbo build (compila todo con cache)
+- pnpm lint → turbo lint
+- pnpm test → turbo test
+- pnpm db:migrate → prisma migrate dev (desde packages/db)
+- pnpm db:seed → prisma db seed (desde packages/db)

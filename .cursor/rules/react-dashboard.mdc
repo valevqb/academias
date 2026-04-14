@@ -1,0 +1,62 @@
+---
+description: Reglas para el admin dashboard React (apps/web)
+globs:
+  - "apps/web/**/*.tsx"
+  - "apps/web/**/*.ts"
+alwaysApply: false
+---
+ 
+# React Admin Dashboard Rules
+ 
+## Stack
+- React 18+ con TypeScript
+- Vite como bundler
+- TailwindCSS para estilos
+- React Router v6 para routing
+- React Hook Form + Zod para formularios
+- Axios para HTTP (con interceptor de auth)
+ 
+## Estructura de archivos
+```
+src/
+├─ api/           # Axios client e endpoints por módulo
+├─ components/    # Componentes reutilizables del dashboard
+├─ contexts/      # AuthContext y otros contexts
+├─ hooks/         # Custom hooks (useAuth, useApi, usePagination)
+├─ pages/         # Páginas organizadas por módulo
+├─ lib/           # Utilidades, constantes, helpers
+└─ types/         # Tipos locales (solo los que NO van en @gym-platform/types)
+```
+ 
+## Componentes
+- SIEMPRE usar functional components con hooks
+- SIEMPRE tipar props con interface (no type)
+- Usar named exports, NUNCA default exports
+- Componentes grandes: extraer sub-componentes
+- Usar React.memo() solo cuando hay re-renders medibles
+- Formularios: SIEMPRE React Hook Form + zodResolver
+ 
+## Estado
+- Auth state: AuthContext (login, logout, user, tokens)
+- Server state: custom hooks con useEffect + useState (o React Query si se agrega)
+- UI state local: useState dentro del componente
+- NUNCA duplicar server state en client state
+ 
+## Permisos en UI
+- Usar componente <RoleGate roles={[...]}> para esconder secciones por rol
+- Sidebar dinámico según rol del usuario
+- Botones de acción (crear, editar, eliminar) validados por rol
+- Si el usuario no tiene permiso, NO renderizar el botón (no solo deshabilitarlo)
+ 
+## API calls
+- Centralizar en src/api/endpoints/[modulo].ts
+- NUNCA hacer fetch/axios directo desde componentes
+- Manejar loading, error, y data en cada llamada
+- Mostrar toast en éxito y error
+- En 401: interceptor intenta refresh, si falla hace logout
+ 
+## Formularios
+- Usar zodResolver con schemas de Zod
+- Mostrar errores inline debajo del campo
+- Deshabilitar botón submit durante loading
+- Resetear form después de submit exitoso

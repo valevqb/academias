@@ -1,0 +1,60 @@
+---
+description: Reglas para el backend NestJS de Gym Platform
+globs:
+  - "apps/api/**/*.ts"
+alwaysApply: false
+---
+ 
+# NestJS API Rules
+ 
+## Arquitectura
+Seguir arquitectura modular de NestJS:
+- Controller: solo routing, validación de input, y delegación al service
+- Service: toda la lógica de negocio
+- Module: registro de providers y exports
+ 
+## Estructura de un módulo
+```
+modules/[nombre]/
+├─ [nombre].module.ts
+├─ [nombre].controller.ts
+├─ [nombre].service.ts
+└─ dto/
+   ├─ create-[nombre].dto.ts
+   └─ update-[nombre].dto.ts
+```
+ 
+## Controllers
+- Decorar con @ApiTags() para Swagger
+- Usar @Roles() para definir permisos de cada endpoint
+- Usar @CurrentUser() para obtener el usuario autenticado
+- Usar @TenantContext() para obtener el contexto del tenant
+- NUNCA acceder directamente a Prisma desde un controller
+- Documentar con @ApiOperation() y @ApiResponse()
+ 
+## Services
+- Inyectar PrismaService vía constructor
+- SIEMPRE usar this.prisma.forTenant(merchantId) para queries
+- Lanzar excepciones de NestJS: NotFoundException, ForbiddenException, ConflictException
+- Validar reglas de negocio ANTES de mutaciones
+- Retornar datos ya formateados, no entidades raw de Prisma
+ 
+## DTOs
+- Usar class-validator decorators (@IsString, @IsEmail, @IsEnum, etc.)
+- Usar class-transformer cuando se necesite transformar input
+- Update DTOs deben usar PartialType(CreateDto)
+- NUNCA incluir merchantId en DTOs de create (se inyecta del context)
+ 
+## Paginación
+- Usar query params: ?page=1&limit=20&search=&sortBy=&sortOrder=asc
+- Retornar: { data: T[], meta: { total, page, limit, totalPages } }
+- Limit máximo: 100. Default: 20.
+ 
+## Seguridad
+- Todos los endpoints están protegidos por defecto (global AuthGuard)
+- Endpoints públicos deben marcarse con @Public()
+- NUNCA retornar passwordHash en ninguna response
+- NUNCA permitir que un usuario escale su propio rol
+ 
+@apps/api/src/common/decorators/current-user.decorator.ts
+@apps/api/src/common/decorators/roles.decorator.ts

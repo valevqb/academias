@@ -1,0 +1,55 @@
+---
+description: Reglas para tests unitarios y de integración
+globs:
+  - "**/*.spec.ts"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+alwaysApply: false
+---
+ 
+# Testing Rules
+ 
+## Convención Arrange-Act-Assert
+```typescript
+it('should reject booking when class is full', async () => {
+  // Arrange
+  const fullClass = await createClassWithMaxBookings();
+  const newClient = await createTestUser(UserRole.CLIENT);
+ 
+  // Act
+  const result = bookingService.create(newClient.id, fullClass.scheduleId, today);
+ 
+  // Assert
+  await expect(result).rejects.toThrow(ConflictException);
+});
+```
+ 
+## Naming
+- Archivos: [nombre].spec.ts (backend), [nombre].test.tsx (frontend)
+- Describes: nombre del módulo/componente
+- Its: "should [comportamiento esperado] when [condición]"
+ 
+## Backend (Jest + @nestjs/testing)
+- Crear TestingModule con providers mockeados
+- Mockear PrismaService con objetos jest.fn()
+- Testear guards con ExecutionContext mockeado
+- NUNCA conectar a DB real en unit tests
+- Tests de integración: usar base de datos de test separada
+ 
+## Frontend (Vitest + React Testing Library)
+- Testear comportamiento, NO implementación
+- Usar screen.getByRole() sobre getByTestId()
+- Mockear API calls con MSW o vi.mock
+- Testear: render, interacción de usuario, cambios de estado
+ 
+## Qué testear (prioridad)
+1. Guards de auth y tenant (seguridad crítica)
+2. Validaciones de negocio (bookings, permisos, capacidad)
+3. Services con lógica compleja
+4. Componentes con estado o condicionales por rol
+5. Edge cases: datos vacíos, errores de red, tokens expirados
+ 
+## Qué NO testear
+- Getters/setters simples
+- Código generado (Prisma Client, DTOs sin lógica)
+- Estilos CSS

@@ -1,0 +1,39 @@
+---
+description: Convenciones TypeScript para todo el proyecto
+globs:
+  - "**/*.ts"
+  - "**/*.tsx"
+alwaysApply: false
+---
+ 
+# TypeScript Conventions
+ 
+## Tipos
+- Preferir `interface` sobre `type` para objetos
+- Usar `type` para unions, intersections, y utility types
+- NUNCA usar `any` — usar `unknown` si el tipo es incierto
+- Exportar todos los tipos desde @gym-platform/types
+- Usar genéricos cuando la función opera sobre múltiples tipos
+ 
+## Funciones
+- Usar arrow functions para funciones anónimas y callbacks
+- Usar function declaration para funciones top-level exportadas
+- SIEMPRE tipar parámetros y retorno explícitamente
+- Preferir parámetros con destructuring: ({ name, email }: CreateUserDto)
+- Máximo 3 parámetros; si son más, usar un objeto
+ 
+## Async/Await
+- SIEMPRE usar async/await en lugar de .then()/.catch()
+- Envolver en try/catch con errores específicos
+- NUNCA dejar promesas sin await (no fire-and-forget)
+ 
+## Imports
+- Ordenar imports: 1) externos, 2) @gym-platform/*, 3) relativos
+- Usar import type {} para imports solo de tipos
+- NUNCA usar require() — solo import/export ES modules
+ 
+## Error handling
+- Crear custom errors que extiendan Error
+- Incluir código de error y mensaje descriptivo
+- En NestJS: usar HttpException y sus variantes
+- Loguear errores con contexto suficiente para debug

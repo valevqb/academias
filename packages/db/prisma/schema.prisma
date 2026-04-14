@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MerchantStatus {
+  ACTIVE
+  SUSPENDED
+  TRIAL
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  MERCHANT_ADMIN
+  CO_ADMIN
+  INSTRUCTOR
+  CLIENT
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  NO_SHOW
+  COMPLETED
+}
+
+model Merchant {
+  id        String         @id @default(uuid())
+  name      String
+  slug      String         @unique
+  status    MerchantStatus
+  plan      String
+  settings  Json           @default("{}")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  stores         Store[]
+  users          User[]
+  userStores     UserStore[]
+  classes        Class[]
+  classSchedules ClassSchedule[]
+  bookings       Booking[]
+
+  @@index([status])
+  @@map("merchants")
+}
+
+model Store {
+  id            String   @id @default(uuid())
+  merchantId    String
+  name          String
+  slug          String
+  address       String
+  phone         String
+  email         String
+  timezone      String
+  landingConfig Json     @default("{}")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  merchant       Merchant        @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  userStores     UserStore[]
+  classes        Class[]
+  classSchedules ClassSchedule[]
+  bookings       Booking[]
+
+  @@unique([merchantId, slug])
+  @@index([merchantId, isActive])
+  @@index([merchantId, name])
+  @@index([merchantId, slug])
+  @@map("stores")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  merchantId   String?
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         UserRole
+  avatarUrl    String    @default("")
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  merchant         Merchant?       @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  userStores       UserStore[]
+  refreshTokens    RefreshToken[]
+  classesTeaching  Class[]         @relation("ClassInstructor")
+  bookingsAsClient Booking[]       @relation("BookingClient")
+
+  @@index([merchantId, role])
+  @@index([merchantId, email])
+  @@index([merchantId, isActive])
+  @@map("users")
+}
+
+/// Asignación de tiendas a CO_ADMIN e INSTRUCTOR (merchantId denormalizado para consultas por tenant).
+model UserStore {
+  merchantId String
+  userId     String
+  storeId    String
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storeId])
+  @@index([merchantId, userId])
+  @@index([merchantId, storeId])
+  @@map("user_stores")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, isRevoked])
+  @@map("refresh_tokens")
+}
+
+model Class {
+  id              String   @id @default(uuid())
+  merchantId      String
+  storeId         String
+  instructorId    String
+  name            String
+  description     String   @default("")
+  capacity        Int
+  durationMinutes Int
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  merchant   Merchant        @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  store      Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  instructor User            @relation("ClassInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
+  schedules  ClassSchedule[]
+
+  @@index([merchantId, storeId])
+  @@index([merchantId, instructorId])
+  @@index([merchantId, isActive])
+  @@index([merchantId, name])
+  @@map("classes")
+}
+
+model ClassSchedule {
+  id         String    @id @default(uuid())
+  merchantId String
+  storeId    String
+  classId    String
+  dayOfWeek  Int
+  startTime  String
+  endTime    String
+  validFrom  DateTime
+  validUntil DateTime?
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  class    Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@index([merchantId, classId])
+  @@index([merchantId, storeId])
+  @@index([merchantId, dayOfWeek])
+  @@index([classId, dayOfWeek])
+  @@map("class_schedules")
+}
+
+model Booking {
+  id              String         @id @default(uuid())
+  merchantId      String
+  storeId         String
+  classScheduleId String
+  clientId        String
+  date            DateTime       @db.Date
+  status          BookingStatus
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  merchant      Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  classSchedule ClassSchedule @relation(fields: [classScheduleId], references: [id], onDelete: Cascade)
+  client        User          @relation("BookingClient", fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@unique([classScheduleId, clientId, date])
+  @@index([merchantId, date])
+  @@index([merchantId, status])
+  @@index([merchantId, clientId])
+  @@index([merchantId, storeId])
+  @@map("bookings")
+}

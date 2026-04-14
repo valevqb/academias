@@ -1,0 +1,47 @@
+---
+description: Reglas para la librería de componentes compartidos
+globs:
+  - "packages/ui/**/*.tsx"
+  - "packages/ui/**/*.ts"
+alwaysApply: false
+---
+ 
+# Shared UI Components Rules
+ 
+## Principios
+- Genéricos: no asumen contexto de negocio específico
+- Composables: aceptan children, className, y restProps
+- Accesibles: aria labels, keyboard navigation, focus management
+- Temables: usan TailwindCSS con variables, no colores hardcodeados
+ 
+## Reglas de cada componente
+- SIEMPRE usar forwardRef para exponer refs
+- SIEMPRE exportar la interface de props
+- SIEMPRE aceptar className para overrides (usar clsx + tailwind-merge)
+- SIEMPRE aceptar ...restProps y spreadearlos al elemento raíz
+- NUNCA importar desde apps/* (packages/ui no conoce las apps)
+- NUNCA usar estilos inline (solo TailwindCSS classes)
+ 
+## Variantes
+- Usar props explícitas: variant="primary" size="md"
+- Definir variantes como union types, no strings genéricos
+- Ejemplo: variant: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
+ 
+## Estructura de un componente
+```typescript
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+  isLoading?: boolean;
+}
+ 
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ variant = 'primary', size = 'md', isLoading, className, children, ...props }, ref) => {
+    return (
+      <button ref={ref} className={cn(baseStyles, variantStyles[variant], className)} {...props}>
+        {isLoading ? <Spinner /> : children}
+      </button>
+    );
+  }
+);
+```

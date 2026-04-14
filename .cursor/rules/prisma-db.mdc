@@ -1,0 +1,43 @@
+---
+description: Reglas para Prisma ORM y PostgreSQL multi-tenant
+globs:
+  - "packages/db/**/*"
+  - "apps/api/**/*.service.ts"
+alwaysApply: false
+---
+ 
+# Prisma & Database Rules
+ 
+## Multi-tenant con tenant extension
+- PrismaService tiene método forTenant(merchantId): PrismaClient extendido
+- SIEMPRE usar forTenant() en services: const db = this.prisma.forTenant(ctx.merchantId)
+- La extensión agrega merchantId al WHERE de todas las queries automáticamente
+- La extensión agrega merchantId al DATA de todos los creates automáticamente
+- EXCEPCIÓN: modelo Merchant no se filtra por merchantId
+ 
+## Schema conventions
+- IDs: uuid con @default(uuid()) — NUNCA auto-increment
+- Timestamps: createdAt DateTime @default(now()), updatedAt DateTime @updatedAt
+- Soft delete: usar campo isActive Boolean @default(true), NO borrar registros
+- merchantId es obligatorio en TODAS las tablas excepto Merchant
+- Índices compuestos: @@index([merchantId, ...camposConsultados])
+ 
+## Relaciones
+- SIEMPRE definir onDelete en relaciones FK
+- Merchant → Store: onDelete: Cascade
+- Store → Class: onDelete: Cascade
+- User: onDelete: Restrict (no borrar si tiene bookings)
+- Booking: onDelete: Cascade desde ClassSchedule
+ 
+## Queries
+- Usar select para limitar campos retornados (nunca retornar passwordHash)
+- Usar include solo cuando se necesitan relaciones
+- Usar findFirst + throw NotFoundException, NUNCA findFirstOrThrow en controllers
+- Paginar con skip/take, NUNCA traer todos los registros
+ 
+## Migraciones
+- Nombrar migraciones descriptivamente: add-user-store-relation
+- NUNCA editar una migración ya aplicada
+- Revisar el SQL generado antes de aplicar en producción
+ 
+@packages/db/prisma/schema.prisma

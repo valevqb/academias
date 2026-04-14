@@ -1,0 +1,52 @@
+---
+description: Patrón de guards para autenticación y multi-tenancy
+globs:
+  - "apps/api/src/common/guards/**/*.ts"
+  - "apps/api/src/modules/auth/**/*.ts"
+alwaysApply: false
+---
+ 
+# Guards Multi-Tenant
+ 
+## Cadena de guards (orden de ejecución)
+1. JwtAuthGuard → Valida el JWT y extrae el usuario
+2. TenantGuard → Inyecta tenantContext en el request
+3. RoleGuard → Valida que el rol del usuario tenga acceso
+ 
+## JwtAuthGuard
+- Extiende AuthGuard('jwt') de @nestjs/passport
+- Si el endpoint tiene @Public(), permite pasar sin token
+- Extrae userId, merchantId, storeIds, role del JWT payload
+ 
+## TenantGuard
+- Lee request.user.merchantId del JWT
+- Crea request.tenantContext = { merchantId, storeIds, role }
+- SUPER_ADMIN: tenantContext.merchantId puede ser null
+- SUPER_ADMIN con ?merchantId= en query: usa ese merchantId
+ 
+## RoleGuard
+- Lee metadata @Roles() del endpoint
+- SUPER_ADMIN siempre pasa
+- Si no hay @Roles(), cualquier usuario autenticado pasa
+ 
+## JWT Payload
+```typescript
+interface JwtPayload {
+  sub: string;          // userId
+  merchantId: string | null;  // null para super_admin
+  storeIds: string[];   // stores asignadas
+  role: UserRole;
+  iat: number;
+  exp: number;
+}
+```
+ 
+## Decoradores
+- @Public() → SetMetadata('isPublic', true)
+- @Roles(...roles) → SetMetadata('roles', roles)
+- @CurrentUser() → createParamDecorator → request.user
+- @TenantContext() → createParamDecorator → request.tenantContext
+ 
+@apps/api/src/common/guards/auth.guard.ts
+@apps/api/src/common/guards/tenant.guard.ts
+@apps/api/src/common/guards/role.guard.ts

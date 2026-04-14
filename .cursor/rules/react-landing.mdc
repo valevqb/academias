@@ -1,0 +1,40 @@
+---
+description: Reglas para el landing público por store (apps/landing)
+globs:
+  - "apps/landing/**/*.tsx"
+  - "apps/landing/**/*.ts"
+alwaysApply: false
+---
+ 
+# Landing Público Rules
+ 
+## Propósito
+App React separada que renderiza una landing page personalizada para cada store.
+URL: /:merchantSlug/:storeSlug
+Consume SOLO endpoints públicos del API (sin autenticación).
+ 
+## Principios
+- Performance first: bundle pequeño, lazy loading de imágenes
+- Mobile-first: diseñar primero para móvil, luego escalar a desktop
+- SEO-friendly: meta tags dinámicos por store
+- Accesible: semántica HTML correcta, contraste de colores
+ 
+## Theming dinámico
+- Leer primaryColor y secondaryColor de landingConfig del store
+- Aplicar como CSS variables en el wrapper:
+  style={{ '--primary': config.primaryColor, '--secondary': config.secondaryColor }}
+- Componentes usan var(--primary) y var(--secondary)
+- Defaults elegantes si no hay colores configurados
+ 
+## Secciones del landing
+1. Hero: imagen, nombre del store, tagline
+2. About: descripción del store
+3. Schedule: grilla semanal de clases (si showSchedule = true)
+4. Instructors: cards con avatar y nombre (si showInstructors = true)
+5. Contact: teléfono, email, redes sociales, WhatsApp link
+6. Footer: copyright, powered by
+ 
+## Seguridad
+- NUNCA mostrar datos sensibles (IDs, emails de admin)
+- NUNCA permitir formularios que envíen data al API sin rate limiting
+- Sanitizar todo contenido dinámico para evitar XSS
